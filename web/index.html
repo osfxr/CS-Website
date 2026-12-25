@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Java 21 Academy — Interactive Textbook, OA Arena &amp; SQL Mastery</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <!-- Top Navigation Bar (52px single-row) -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="icon-btn" id="toggleSidebarBtn" title="Toggle Course Outline" aria-label="Toggle Course Outline">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        </button>
+        <div class="brand">
+          <div class="brand-logo">J21</div>
+          <span class="brand-title">Java 21 Academy</span>
+        </div>
+        <div class="status-chip" id="jdkStatusPill" title="Local Java 21 Compiler Status">
+          <span class="status-dot"></span>
+          <span id="jdkStatusText">Connecting...</span>
+        </div>
+      </div>
+
+      <!-- Track / Mode Switcher -->
+      <nav class="mode-switcher" id="modeSwitcher" aria-label="Learning Tracks">
+        <button type="button" class="mode-tab active" data-mode="java">Java 21</button>
+        <button type="button" class="mode-tab" data-mode="oa">OA / LeetCode</button>
+        <button type="button" class="mode-tab" data-mode="sql">SQL Mastery</button>
+        <button type="button" class="mode-tab" data-mode="roadmap">Roadmap</button>
+      </nav>
+
+      <div class="topbar-center">
+        <div class="mastery-summary" title="Progress across current track">
+          <div class="mastery-label">
+            <span id="progressScopeLabel">Java Progress</span>
+            <strong id="globalMasteryText">0%</strong>
+          </div>
+          <div class="mastery-bar-track">
+            <div class="mastery-bar-fill" id="globalMasteryFill" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button class="topbar-btn topbar-btn-ghost" id="openRecallModalBtn" title="Spaced repetition flashcards, Git drills &amp; STAR prep">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+          <span>Due Today</span>
+          <span class="count-badge" id="recallDueBadge">0</span>
+        </button>
+        <button class="topbar-btn topbar-btn-ghost" id="openRefModalBtn" title="Java 21 &amp; Collections Quick Reference">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          <span>Reference</span>
+        </button>
+        <button class="icon-btn" id="toggleThemeBtn" title="Switch Light / Dark Theme" aria-label="Switch Light / Dark Theme">
+          <span id="themeIcon" class="btn-icon-slot"></span>
+        </button>
+        <button class="topbar-btn topbar-btn-primary" id="toggleTerminalBtn" title="Show or hide the live terminal">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          <span>Terminal</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main 3-Pane Workspace -->
+    <div class="workspace">
+      <!-- Left Sidebar -->
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+          <div class="search-wrap">
+            <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="search" id="topicSearchInput" class="search-input" placeholder="Filter units or topics..." />
+          </div>
+          <div class="sidebar-stats">
+            <span id="completedCountText">0 / 0 sections complete</span>
+            <button class="link-btn" id="resetProgressBtn" title="Clear saved progress">Reset</button>
+          </div>
+        </div>
+        <nav class="unit-nav" id="unitNav" aria-label="Course Units"></nav>
+      </aside>
+
+      <!-- Center: Textbook / OA Arena / SQL / Roadmap -->
+      <main class="lesson-pane" id="lessonPane">
+        <div class="lesson-container" id="lessonContainer"></div>
+      </main>
+
+      <!-- Drag Resizer -->
+      <div class="pane-resizer" id="paneResizer" title="Drag to resize terminal"></div>
+
+      <!-- Right: Built-in Live Terminal (IDE Chrome + Syntax-Highlighted Editor + Collapsible Output Drawer) -->
+      <section class="terminal-pane" id="terminalPane" aria-label="Built-in Live Terminal">
+        <div class="terminal-header">
+          <div class="terminal-title-group">
+            <div class="ide-file-tab" id="ideFileTab">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              <span id="terminalFileTabName">Main.java</span>
+            </div>
+            <span class="terminal-badge" id="terminalEngineBadge">JDK 21</span>
+            <span class="terminal-context" id="terminalContextLabel">Sandbox</span>
+          </div>
+          <div class="terminal-header-actions">
+            <label class="recall-toggle" title="Hide challenge hints to test your memory first">
+              <input type="checkbox" id="blindRecallToggle" />
+              <span>Hide Hints</span>
+            </label>
+            <button class="mini-btn" id="loadStarterBtn" title="Reset editor to starter code">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+              <span>Reset</span>
+            </button>
+            <button class="mini-btn" id="copyCodeBtn" title="Copy code">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span>Copy</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="challenge-banner hidden" id="activeChallengeBanner">
+          <div class="challenge-banner-row">
+            <strong id="activeChallengeTitle">Coding Lab</strong>
+            <span class="challenge-status-pill" id="activeChallengeStatus">Not Tested</span>
+          </div>
+          <p id="activeChallengeGoal" class="challenge-banner-goal"></p>
+        </div>
+
+        <!-- SQL Collapsible Database Schema Viewer (SQL Mode only) -->
+        <div class="schema-drawer hidden" id="sqlSchemaDrawer">
+          <button class="stdin-toggle" id="sqlSchemaToggleBtn" type="button">
+            <span>View Database Schema</span>
+            <span id="sqlSchemaChevron">Show</span>
+          </button>
+          <div class="schema-body hidden" id="sqlSchemaBody"></div>
+        </div>
+
+        <!-- Syntax-Highlighted Editor with Active-Line + Bracket Matching -->
+        <div class="editor-wrapper" id="editorWrapper">
+          <div class="line-numbers" id="editorLineNumbers" aria-hidden="true">1</div>
+          <div class="editor-surface" id="editorSurface">
+            <div class="active-line-band" id="activeLineBand" aria-hidden="true"></div>
+            <pre class="code-highlight-layer" id="codeHighlightLayer" aria-hidden="true"></pre>
+            <textarea
+              id="codeEditor"
+              class="code-editor"
+              spellcheck="false"
+              autocapitalize="off"
+              autocomplete="off"
+              autocorrect="off"
+              aria-label="Code Editor"
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="stdin-drawer" id="stdinDrawer">
+          <button class="stdin-toggle" id="stdinToggleBtn" type="button">
+            <span>Standard Input (stdin for Scanner)</span>
+            <span id="stdinChevron">Show</span>
+          </button>
+          <textarea
+            id="stdinInput"
+            class="stdin-textarea hidden"
+            rows="3"
+            placeholder="Enter line-by-line input for Scanner(System.in)..."
+          ></textarea>
+        </div>
+
+        <div class="terminal-toolbar">
+          <div class="toolbar-left">
+            <div class="action-segmented">
+              <button class="run-btn" id="runCodeBtn" type="button">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+                <span id="runBtnLabel">Run</span>
+                <kbd>Ctrl+Enter</kbd>
+              </button>
+              <button class="test-btn hidden" id="runTestsBtn" type="button">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Check Tests</span>
+              </button>
+            </div>
+          </div>
+          <div class="toolbar-right">
+            <span class="exec-meta" id="execMeta">javac --release 21</span>
+            <button class="mini-btn" id="clearConsoleBtn" type="button">Clear</button>
+            <button class="mini-btn" id="toggleConsoleDrawerBtn" type="button" title="Collapse or expand output panel">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              <span>Output</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Console Resize Handle -->
+        <div class="console-resizer" id="consoleResizer" title="Drag to resize output drawer"></div>
+
+        <div class="console-panel" id="consolePanel">
+          <div class="console-cmd" id="consoleCmd">$ javac --release 21 Main.java &amp;&amp; java Main</div>
+          <pre class="console-output" id="consoleOutput">Press Run (or Ctrl+Enter) to compile and execute Java 21 code.</pre>
+          <div class="sql-result-wrap hidden" id="sqlResultWrap"></div>
+          <div class="test-results hidden" id="testResultsPanel"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Spaced Repetition / Cumulative Review Modal -->
+  <div class="modal-backdrop hidden" id="recallModal">
+    <div class="modal-card modal-wide" role="dialog" aria-modal="true" aria-labelledby="recallModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="recallModalTitle">Spaced Repetition &amp; Interview Review</h2>
+          <p class="modal-subtitle">Cards advance from 1 day &rarr; 3 days &rarr; 7 days when mastered.</p>
+        </div>
+        <button class="icon-btn" id="closeRecallModalBtn" aria-label="Close modal">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="review-deck-tabs" id="reviewDeckTabs">
+        <button type="button" class="lab-tab active" data-deck="due">Due Today</button>
+        <button type="button" class="lab-tab" data-deck="git">Git &amp; Workflow</button>
+        <button type="button" class="lab-tab" data-deck="star">Architecture &amp; STAR</button>
+      </div>
+      <div class="modal-body" id="recallModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Java 21 Quick Reference Modal -->
+  <div class="modal-backdrop hidden" id="refModal">
+    <div class="modal-card modal-wide" role="dialog" aria-modal="true" aria-labelledby="refModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="refModalTitle">Java 21 Quick Reference</h2>
+          <p class="modal-subtitle">Essential syntax, standard library collections, and modern Java 21 features.</p>
+        </div>
+        <button class="icon-btn" id="closeRefModalBtn" aria-label="Close modal">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body ref-grid" id="refModalBody">
+        <div class="ref-card">
+          <h3>Types &amp; Inference</h3>
+          <pre><code>int n = 42;
+long big = 9_000_000_000L;
+double rate = 0.075;
+boolean ok = true;
+char ch = 'J';
+var title = "Java 21";</code></pre>
+        </div>
+        <div class="ref-card">
+          <h3>Switch Expressions</h3>
+          <pre><code>String label = switch (code) {
+    case 200, 201 -> "OK";
+    case 404 -> "Missing";
+    default -> {
+        yield "HTTP " + code;
+    }
+};</code></pre>
+        </div>
+        <div class="ref-card">
+          <h3>Records &amp; Sealed Types</h3>
+          <pre><code>sealed interface Expr permits Num, Add {}
+record Num(int v) implements Expr {}
+record Add(Expr a, Expr b) implements Expr {}
+
+int eval(Expr e) {
+    return switch (e) {
+        case Num(var v) -> v;
+        case Add(var a, var b) -> eval(a) + eval(b);
+    };
+}</code></pre>
+        </div>
+        <div class="ref-card">
+          <h3>Collections &amp; Sequenced Ops</h3>
+          <pre><code>var list = new ArrayList&lt;&gt;(List.of("a", "b"));
+list.getFirst();
+list.getLast();
+list.reversed();
+
+Map&lt;String, Integer&gt; freq = new HashMap&lt;&gt;();
+freq.merge(word, 1, Integer::sum);</code></pre>
+        </div>
+        <div class="ref-card">
+          <h3>Streams &amp; Lambdas</h3>
+          <pre><code>var top = items.stream()
+    .filter(x -> x.score() >= 90)
+    .map(Item::name)
+    .sorted()
+    .toList();</code></pre>
+        </div>
+        <div class="ref-card">
+          <h3>Virtual Threads (Java 21)</h3>
+          <pre><code>try (var exec = Executors.newVirtualThreadPerTaskExecutor()) {
+    var future = exec.submit(() -> compute());
+    System.out.println(future.get());
+}</code></pre>
+        </div>
+        <div class="ref-card">
+          <h3>OA Gotchas &amp; Snippets</h3>
+          <pre><code>// Overflow-safe comparator &amp; midpoint
+list.sort((a, b) -&gt; Integer.compare(a, b));
+int mid = lo + (hi - lo) / 2;
+
+// int[] &lt;-&gt; List&lt;Integer&gt;
+int[] arr = list.stream().mapToInt(Integer::intValue).toArray();
+List&lt;Integer&gt; boxed = Arrays.stream(arr).boxed().toList();
+
+// ArrayDeque: Stack vs Queue
+dq.push(x); dq.pop(); dq.peek();   // LIFO
+dq.offer(x); dq.poll(); dq.peek(); // FIFO
+
+// Mutable string accumulator
+var sb = new StringBuilder();</code></pre>
+        </div>
+        <div class="ref-card ref-card-wide">
+          <h3>Collections Big-O &amp; Method Cheat Sheet</h3>
+          <div class="table-scroll-wrap">
+            <table class="concept-table ref-table">
+              <thead>
+                <tr><th>Collection</th><th>Get / Peek</th><th>Insert</th><th>Remove</th><th>Top 4 Interview Methods</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>ArrayList</code></td><td>O(1) by idx</td><td>O(1)* end / O(n) idx 0</td><td>O(n) shift</td><td><code>add</code>, <code>get</code>, <code>set</code>, <code>removeLast</code></td></tr>
+                <tr><td><code>LinkedList</code></td><td>O(n) by idx</td><td>O(1) ends</td><td>O(1) ends</td><td><code>addFirst</code>, <code>addLast</code>, <code>pollFirst</code>, <code>pollLast</code></td></tr>
+                <tr><td><code>ArrayDeque</code></td><td>O(1) ends</td><td>O(1)* ends</td><td>O(1) ends</td><td><code>push/pop</code>, <code>offer/poll</code>, <code>peekFirst/Last</code>, <code>pollLast</code></td></tr>
+                <tr><td><code>HashMap</code></td><td>O(1) avg</td><td>O(1) avg</td><td>O(1) avg</td><td><code>getOrDefault</code>, <code>merge</code>, <code>computeIfAbsent</code>, <code>containsKey</code></td></tr>
+                <tr><td><code>LinkedHashMap</code></td><td>O(1) avg</td><td>O(1) avg</td><td>O(1) avg</td><td><code>put</code>, <code>get</code>, <code>removeEldestEntry</code>, <code>sequencedEntrySet</code></td></tr>
+                <tr><td><code>TreeMap</code></td><td>O(log n)</td><td>O(log n)</td><td>O(log n)</td><td><code>floorKey</code>, <code>ceilingKey</code>, <code>firstKey</code>, <code>subMap</code></td></tr>
+                <tr><td><code>HashSet</code></td><td>O(1) <code>contains</code></td><td>O(1) avg</td><td>O(1) avg</td><td><code>add</code>, <code>contains</code>, <code>remove</code>, <code>size</code></td></tr>
+                <tr><td><code>TreeSet</code></td><td>O(log n)</td><td>O(log n)</td><td>O(log n)</td><td><code>floor</code>, <code>ceiling</code>, <code>first</code>, <code>last</code></td></tr>
+                <tr><td><code>PriorityQueue</code></td><td>O(1) <code>peek</code></td><td>O(log n)</td><td>O(log n) <code>poll</code></td><td><code>offer</code>, <code>poll</code>, <code>peek</code>, <code>size</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts: SQL Engine, Java 16-Unit Curriculum, OA Problems, SQL Track, Review Decks & App -->
+  <script src="sql-engine.js"></script>
+  <script src="data/units-1-2.js"></script>
+  <script src="data/units-3-4.js"></script>
+  <script src="data/units-5-6.js"></script>
+  <script src="data/units-7-8.js"></script>
+  <script src="data/units-9-10.js"></script>
+  <script src="data/units-11-12.js"></script>
+  <script src="data/units-13.js"></script>
+  <script src="data/units-14.js"></script>
+  <script src="data/units-15.js"></script>
+  <script src="data/units-16.js"></script>
+  <script src="data/oa-problems.js"></script>
+  <script src="data/sql-units.js"></script>
+  <script src="data/review-decks.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
